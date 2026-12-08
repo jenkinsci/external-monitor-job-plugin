@@ -18,67 +18,33 @@ Create a new job and choose "Monitor an external job" as the job type.
 
 ## Monitoring an execution
 
-For Debian / Ubuntu:
+Once you have set up a project, you can monitor an execution with the launcher bundled in this plugin.
+It only needs a Java 17+ runtime and the plugin's jar; it does not need `jenkins-core`.
 
-``` syntaxhighlighter-pre
-sudo apt-get install jenkins-external-job-monitor
-# obviously you should replace localhost with a FQDN if you want to run jobs from other machines.
-export JENKINS_HOME=http://@localhost:8080/
-java -jar /usr/share/jenkins/external-job-monitor/java/jenkins-core-*.jar "external-build-job-name" command-to-run
-java -jar /usr/share/jenkins/external-job-monitor/java/jenkins-core-*.jar "external-build-test" ls -l
+1. Get the plugin jar. Either extract `WEB-INF/lib/external-monitor-job.jar` from `external-monitor-job.hpi`
+   (an `.hpi` is a zip file), or copy it from `plugins/external-monitor-job/WEB-INF/lib/` in the Jenkins data directory.
+2. Set `JENKINS_HOME` to the URL of your Jenkins (not a directory) and run:
+
+```
+$ export JENKINS_HOME=http://user:pw@myserver.acme.org/path/to/jenkins/
+$ java -cp /path/to/external-monitor-job.jar hudson.model.ExternalJobLauncher "job name" <program arg1 arg2...>
 ```
 
-Once you set up a project, you can monitor an execution by running a
-command like this:
+On Windows:
 
-    $ export JENKINS_HOME=http://user:pw@myserver.acme.org/path/to/jenkins/
-    $ java -jar /path/to/WEB-INF/lib/jenkins-core-*.jar "job name" <program arg1 arg2...>
+```
+> set JENKINS_HOME=http://user:pw@myserver.acme.org/path/to/jenkins/
+> java -cp \path\to\external-monitor-job.jar hudson.model.ExternalJobLauncher "job name" cmd.exe /c <program arg1 arg2...>
+```
 
-For Windows:
-
-    > set JENKINS_HOME=http://user:pw@myserver.acme.org/path/to/jenkins/
-    > java -jar \path\to\WEB-INF\lib\jenkins-core-*.jar "job name" cmd.exe /c <program arg1 arg2...>
-
-If your webserver extracts the `jenkins.war` file when it deploys
-Jenkins then you may use the path directly to the `WEB-INF/lib`
-directory and all other required jars will be found there. Otherwise, you
-may extract these from the war file:
-
-    jenkins-core-*.jar
-    remoting-*.jar
-    ant-1.7.0.jar
-    commons-io-1.4jar
-    commons-lang-2.4.jar
-    jna-posix-*.jar
-    xstream-*.jar
-
-All are found in the `WEB-INF/lib` path inside the war file. As long as
-they are all in the same directory, the
-`java -jar /path/to/jenkins-core-*.jar` command will find the other
-required jars.
-
--   Note: Older versions of Jenkins (before 1.324) also require
-    `winstone.jar` in order to run this command. This jar is found at
-    the top level directory inside the war file, and must be manually
-    added to the classpath (with `-classpath` or `-cp`) in the java
-    command.
-
-The JENKINS\_HOME variable is used to locate the server Jenkins is
-running, so this must be set. Unless your Jenkins job has build
-permission for guest users, include the `username:password@` portion of
-the URL, as seen in the examples above.
-
--   Note: Authentication via username:password in JENKINS\_HOME is added
-    in Jenkins 1.324; with previous versions either grant anonymous
-    build permission on the job, or use `curl` to post XML to Jenkins
-    (see below).
-
-You can copy `jenkins-core-*.jar` and the other required jars to other
-machines if you want to monitor jobs that are run on a different
-machine.
+Unless your Jenkins job has build permission for guest users, include the `username:password@` portion of the URL
+(an API token works as the password).
+You can copy the jar to other machines if you want to monitor jobs that are run there.
 
 stdout and stderr of the program will be recorded, and a non-zero exit
 code will be considered as a failure.
+
+The older `java -jar jenkins-core-*.jar` form still works for now, but it is deprecated and will be removed from Jenkins core.
 
 ## Monitoring cron jobs
 
@@ -87,7 +53,7 @@ script. To avoid receiving e-mails from cron daemon, you might want to
 write something like:
 
     JENKINS_HOME=http://myserver.acme.org/path/to/jenkins/
-    0 * * * *     export JENKINS_HOME=$JENKINS_HOME; java -jar jenkins-core-*.jar "backup" backup.sh 2>&1 > /dev/null
+    0 * * * *     export JENKINS_HOME=$JENKINS_HOME; java -cp external-monitor-job.jar hudson.model.ExternalJobLauncher "backup" backup.sh 2>&1 > /dev/null
 
 Note that you can also move the cron job itself to Jenkins by using
 [free-style software
